@@ -20,10 +20,14 @@ public class InscricaoService {
 
     private final InscricaoRepository inscricaoRepository;
     private final EventoClient eventoClient;
+    private final NotificacaoPublisher notificacaoPublisher;
 
-    public InscricaoService(InscricaoRepository inscricaoRepository, EventoClient eventoClient) {
+    public InscricaoService(InscricaoRepository inscricaoRepository,
+                            EventoClient eventoClient,
+                            NotificacaoPublisher notificacaoPublisher) {
         this.inscricaoRepository = inscricaoRepository;
         this.eventoClient = eventoClient;
+        this.notificacaoPublisher = notificacaoPublisher;
     }
 
     @Transactional
@@ -58,6 +62,9 @@ public class InscricaoService {
         inscricao.setDataInscricao(LocalDateTime.now());
 
         Inscricao salva = inscricaoRepository.save(inscricao);
+
+        // mando pra fila. quem grava o comprovante é o notificacoes-service
+        notificacaoPublisher.publicar(salva, "CONFIRMACAO");
         return InscricaoResponseDTO.fromEntity(salva);
     }
 
@@ -84,8 +91,9 @@ public class InscricaoService {
         inscricao.setStatus(StatusInscricao.CANCELADA);
         Inscricao salva = inscricaoRepository.save(inscricao);
 
-        // devolvo a vaga no eventos-service
+        // devolvo a vaga e aviso a fila
         eventoClient.liberarVaga(inscricao.getEventoId());
+        notificacaoPublisher.publicar(salva, "CANCELAMENTO");
         return InscricaoResponseDTO.fromEntity(salva);
     }
 

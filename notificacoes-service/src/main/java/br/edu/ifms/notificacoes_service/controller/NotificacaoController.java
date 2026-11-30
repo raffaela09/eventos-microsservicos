@@ -17,6 +17,7 @@ public class NotificacaoController {
         this.notificacaoService = notificacaoService;
     }
 
+    // nao tem post. o registro chega pela fila
     @GetMapping
     public ResponseEntity<List<NotificacaoResponseDTO>> listar() {
         return ResponseEntity.ok(notificacaoService.listar());
